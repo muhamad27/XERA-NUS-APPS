@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to JPG - ئەپەکانم</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .tool-container {
+            background: white;
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            margin: 60px auto;
+            border: 1px solid var(--border);
+        }
+        .drop-zone { border: 2px dashed var(--border); padding: 3rem 1rem; border-radius: 16px; cursor: pointer; transition: all 0.3s; background: #f9fafb; margin-bottom: 1.5rem; }
+        .drop-zone:hover { border-color: var(--primary); background: #f0f4ff; }
+        .btn-tool { background: var(--primary); color: white; border: none; padding: 1rem; border-radius: 12px; font-weight: bold; width: 100%; cursor: pointer; font-size: 1rem; display: none; }
+        .progress-box { display: none; margin-top: 1.5rem; }
+        .bar-bg { background: #e5e7eb; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
+        .bar-fill { background: var(--primary); width: 0%; height: 100%; transition: width 0.2s; }
+        #status { font-size: 0.85rem; color: var(--text-muted); }
+        h1 { margin: 0 0 0.5rem 0; font-size: 1.5rem; color: var(--text-main); }
+        p { color: var(--text-muted); margin-bottom: 2rem; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar">
+        <div class="sidebar-logo">ئەپەکانم</div>
+        <div class="sidebar-menu">
+            <a href="../../index.html" class="sidebar-item">
+                <div class="sidebar-icon">P</div>
+                <span>Prompt lib</span>
+            </a>
+            <a href="index.html" class="sidebar-item active">
+                <div class="sidebar-icon">PDF</div>
+                <span>PDF to JPG</span>
+            </a>
+            <a href="../Audio-Slicer/index.html" class="sidebar-item">
+                <div class="sidebar-icon">MP3</div>
+                <span>Audio Slicer</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <nav>
+            <button class="hamburger" onclick="toggleSidebar()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="logo">PDF to JPG Converter</div>
+        </nav>
+
+        <div class="tool-container">
+            <h1>PDF Image Splitter</h1>
+            <p>Auto-categorizes pages into folders (1-50, 51-100...)</p>
+
+            <div class="drop-zone" id="drop-zone">
+                <div id="file-name">کلیک بکە یان فایلەکە ڕابکێشە ئێرە</div>
+            </div>
+            <input type="file" id="file-input" accept="application/pdf" style="display:none">
+
+            <button id="start-btn" class="btn-tool">دەستپێکردن و دروستکردنی ZIP</button>
+
+            <div class="progress-box" id="progress-box">
+                <div class="bar-bg"><div class="bar-fill" id="fill"></div></div>
+                <div id="status">ئامادەیە بۆ کارکردن...</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.querySelector('.sidebar');
+        const mainContent = document.querySelector('.main-content');
+        sidebar.classList.toggle('collapsed');
+        mainContent.classList.toggle('expanded');
+    }
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    // ... rest of the PDF logic remains unchanged ...
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const startBtn = document.getElementById('start-btn');
+    const status = document.getElementById('status');
+    const fill = document.getElementById('fill');
+    let selectedFile = null;
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => handleFile(e.target.files[0]);
+    function handleFile(file) {
+        if (file && file.type === "application/pdf") {
+            selectedFile = file;
+            document.getElementById('file-name').innerText = file.name;
+            startBtn.style.display = 'block';
+        }
+    }
+    startBtn.onclick = async () => {
+        startBtn.disabled = true;
+        document.getElementById('progress-box').style.display = 'block';
+        const zip = new JSZip();
+        const rootFolderName = selectedFile.name.replace(".pdf", "");
+        const rootFolder = zip.folder(rootFolderName);
+        const arrayBuffer = await selectedFile.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+        const total = pdf.numPages;
+        for (let i = 1; i <= total; i++) {
+            status.innerText = `کاردەکات لەسەر پەڕەی ${i} لە ${total}...`;
+            fill.style.width = ((i / total) * 100) + '%';
+            let targetFolder = rootFolder;
+            if (total > 50) {
+                const startRange = Math.floor((i - 1) / 50) * 50 + 1;
+                const endRange = Math.min(startRange + 49, total);
+                const folderName = `page ${startRange}-${endRange}`;
+                targetFolder = rootFolder.folder(folderName);
+            }
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
+            targetFolder.file(`${i}.jpg`, blob);
+            canvas.width = 0;
+            canvas.height = 0;
+            if (i % 20 === 0) await new Promise(r => setTimeout(r, 10));
+        }
+        status.innerText = "دروستکردنی فایلی ZIP...";
+        const zipContent = await zip.generateAsync({type: "blob", compression: "STORE"});
+        saveAs(zipContent, `${rootFolderName}_organized.zip`);
+        status.innerText = "سەرکەوتوو بوو! فایلی داونلۆد بپشکنە.";
+        startBtn.disabled = false;
+    };
+</script>
+</body>
+</html>

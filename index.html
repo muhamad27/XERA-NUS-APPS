@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt lib - کتێبخانەی پڕۆمپت</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar">
+        <div class="sidebar-logo">ئەپەکانم</div>
+        <div class="sidebar-menu">
+            <a href="index.html" class="sidebar-item active">
+                <div class="sidebar-icon" style="background: var(--primary); color: white;">P</div>
+                <span>Prompt lib</span>
+            </a>
+            <a href="APPS/PDF-Converter/index.html" class="sidebar-item">
+                <div class="sidebar-icon" style="background: #ef4444; color: white;">PDF</div>
+                <span>PDF to JPG</span>
+            </a>
+            <a href="APPS/Audio-Slicer/index.html" class="sidebar-item">
+                <div class="sidebar-icon" style="background: #6366f1; color: white;">MP3</div>
+                <span>Audio Slicer</span>
+            </a>
+            <!-- Future apps added here -->
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+        <nav>
+            <button class="hamburger" onclick="toggleSidebar()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="logo">Prompt lib</div>
+        </nav>
+
+        <div class="filter-bar">
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" placeholder="گەڕان بۆ پڕۆمپتەکان..." oninput="render()">
+                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            <button class="btn-add" onclick="openAddModal()">
+                <span>زیادکردنی پڕۆمپت</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+        </div>
+
+        <div class="container">
+            <div id="promptGrid" class="prompt-grid"></div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="promptModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('promptModal')">&times;</span>
+            <div class="modal-header">
+                <h2 id="modalTitle" class="modal-title">زیادکردنی پڕۆمپت</h2>
+            </div>
+            
+            <div class="form-group">
+                <label>ناونیشانی پڕۆمپت</label>
+                <input type="text" id="pTitle" placeholder="ناونیشانێک بنووسە...">
+            </div>
+
+            <div class="form-group">
+                <label>ناوەڕۆکی پڕۆمپت</label>
+                <textarea id="pContent" placeholder="پڕۆمپتەکەت لێرە دابنێ..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>تاگەکان (بە کۆما جیایان بکەوە)</label>
+                <input type="text" id="pTags" placeholder="ai, writing, code...">
+            </div>
+
+            <button class="btn-submit" id="saveBtn" onclick="savePrompt()">پاشەکەوتکردن</button>
+        </div>
+    </div>
+
+    <!-- View Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('viewModal')">&times;</span>
+            <div class="modal-header">
+                <h2 id="viewTitle" class="modal-title" style="margin-bottom: 10px;"></h2>
+            </div>
+            <div id="viewContent" class="prompt-view-body"></div>
+            <div style="margin-top: 24px; text-align: left;">
+                <button class="btn-add" style="display: inline-flex; background: #10b981;" onclick="copyFromView()">
+                    <span>کۆپی کردنی ناوەڕۆک</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module" src="js/app.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        }
+
+        function copyFromView() {
+            const content = document.getElementById('viewContent').innerText;
+            navigator.clipboard.writeText(content);
+            alert("کۆپی کرا!");
+        }
+    </script>
+</body>
+</html>
